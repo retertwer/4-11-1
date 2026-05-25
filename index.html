@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>KIIP ការអប់រំ & ប្រព័ន្ធសាលា • វាក្យសព្ទកូរ៉េ</title>
+  <style>
+    :root {
+      --bg: #0A0E1A;
+      --card: #161B2E;
+      --primary: #FFC107;
+      --correct: #10B981;
+      --incorrect: #EF4444;
+      --text: #ffffff;
+      --subtext: #94A3B8;
+      --border: #2a3050;
+      --card-hover: #1e2540;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --radius: 20px;
+      --radius-sm: 12px;
+      --transition: 0.25s ease;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      font-family: 'Segoe UI', 'Noto Sans Khmer', 'Khmer OS', 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: var(--text);
+      background-image: radial-gradient(circle at 20% 30%, rgba(255, 193, 7, 0.04) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.03) 0%, transparent 45%);
+    }
+    .app { width: 100%; max-width: 650px; display: flex; flex-direction: column; gap: 18px; }
+    .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 46px; height: 46px; background: var(--primary); border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: bold; color: #0A0E1A;
+      box-shadow: 0 6px 18px rgba(255, 193, 7, 0.35);
+    }
+    .logo h1 { font-size: 1.2rem; font-weight: 700; }
+    .logo .desc { font-size: 0.72rem; color: var(--subtext); }
+    .score-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 30px;
+      padding: 8px 20px; font-weight: 700; color: var(--primary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .score-box span { font-size: 1.4rem; font-weight: 800; }
+    .progress-area { display: flex; align-items: center; gap: 10px; }
+    .progress-track {
+      flex:1; height: 10px; background: var(--card); border-radius: 20px;
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .progress-fill {
+      width: 0%; height: 100%; background: var(--primary);
+      border-radius: 20px; box-shadow: 0 0 12px #ffc10780; transition: width 0.4s;
+    }
+    .progress-text { font-size: 0.8rem; font-weight: 600; color: var(--subtext); min-width: 55px; text-align: right; }
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 24px 20px 20px;
+      border: 1px solid var(--border); box-shadow: var(--shadow); position: relative;
+    }
+    .card::after {
+      content: ''; position: absolute; top:0; left:0; right:0; height:4px;
+      background: linear-gradient(90deg, #FFC107, #ff9800); border-radius: 20px 20px 0 0; opacity:0.7;
+    }
+    .question-index { font-size:0.75rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--subtext); margin-bottom:6px; }
+    .korean-word {
+      font-size: 2.1rem; font-weight: 800; text-align: center;
+      padding: 16px 0 8px; word-break: keep-all; line-height: 1.4;
+    }
+    .audio-row { display: flex; justify-content: center; margin: 10px 0 14px; }
+    .btn-audio {
+      background: #1f2540; border: 1px solid var(--border); color: white;
+      padding: 10px 24px; border-radius: 30px; cursor: pointer; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px; transition: var(--transition);
+    }
+    .btn-audio:hover { border-color: var(--primary); background: #252e48; }
+    .btn-audio.playing { border-color: #a78bfa; background: #2a2340; animation: glowPulse 1.3s infinite; }
+    @keyframes glowPulse { 0%,100%{box-shadow:0 0 8px #a78bfa60;} 50%{box-shadow:0 0 22px #a78bfaa0;} }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 4px; }
+    @media (max-width:500px) { .options-grid { grid-template-columns: 1fr; } .korean-word { font-size:1.7rem; } }
+    .option-btn {
+      background: var(--card-hover); border: 2px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 8px; font-weight: 500;
+      font-size: 0.95rem; color: var(--text); cursor: pointer;
+      transition: var(--transition); text-align: center; word-break: break-word;
+      display: flex; align-items: center; justify-content: center; min-height: 55px;
+    }
+    .option-btn:hover:not(.disabled):not(.correct):not(.incorrect) { border-color:#5f6e8c; background:#232c42; transform:translateY(-2px); }
+    .option-btn.correct { border-color:var(--correct)!important; background:rgba(16,185,129,0.2)!important; color:var(--correct)!important; font-weight:700; }
+    .option-btn.incorrect { border-color:var(--incorrect)!important; background:rgba(239,68,68,0.2)!important; color:var(--incorrect)!important; font-weight:700; }
+    .option-btn.disabled { pointer-events:none; opacity:0.6; }
+    .option-btn.eliminated { opacity:0.25; pointer-events:none; text-decoration:line-through; text-decoration-thickness:2px; border-color:transparent!important; background:#0e1320!important; color:#555!important; }
+    .feedback { text-align:center; font-weight:700; margin:10px 0 4px; min-height:26px; }
+    .feedback.correct-fb { color:var(--correct); } .feedback.incorrect-fb { color:var(--incorrect); }
+    .power-row { display:flex; gap:10px; margin-top:8px; }
+    .power-btn {
+      flex:1; background:transparent; border:1.5px dashed var(--border);
+      color:var(--subtext); padding:10px 8px; border-radius:24px;
+      cursor:pointer; font-weight:600; font-size:0.8rem;
+      display:flex; align-items:center; justify-content:center; gap:5px; transition:var(--transition);
+    }
+    .power-btn:hover:not(.used) { border-color:var(--primary); color:var(--primary); border-style:solid; }
+    .power-btn.used { opacity:0.4; pointer-events:none; text-decoration:line-through; border-color:#333; }
+    .hint-panel {
+      margin-top:12px; background:rgba(255,193,7,0.05);
+      border:1px solid rgba(255,193,7,0.2); border-radius:var(--radius-sm);
+      padding:12px 14px; display:none; animation:fadeSlide 0.35s;
+    }
+    .hint-panel.show { display:block; }
+    .hint-korean { font-weight:700; color:var(--primary); cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .hint-korean:hover { text-decoration:underline; }
+    .hint-khmer { font-size:0.85rem; color:#b0bdd0; margin-top:4px; }
+    @keyframes fadeSlide { from{opacity:0;transform:translateY(-8px);} to{opacity:1;transform:translateY(0);} }
+    .next-wrap { display:flex; justify-content:center; margin-top:12px; }
+    .btn-next {
+      background:var(--primary); color:#0A0E1A; border:none; padding:12px 38px;
+      border-radius:30px; font-weight:700; font-size:1rem; cursor:pointer;
+      box-shadow:0 6px 22px rgba(255,193,7,0.3); transition:var(--transition); display:none;
+    }
+    .btn-next.show { display:inline-block; }
+    .btn-next:hover { background:#ffd966; transform:translateY(-2px); }
+    .result-card {
+      background:var(--card); border-radius:var(--radius); padding:28px 20px 22px;
+      border:1px solid var(--border); text-align:center; display:none;
+      box-shadow:var(--shadow); animation:fadeSlide 0.45s;
+    }
+    .result-card.show { display:block; }
+    .result-emoji { font-size:3.8rem; margin-bottom:10px; }
+    .result-score { font-size:2.8rem; font-weight:800; color:var(--primary); }
+    .btn-review, .btn-restart {
+      display:inline-block; margin-top:14px; padding:12px 28px;
+      border-radius:30px; font-weight:700; cursor:pointer; transition:var(--transition);
+    }
+    .btn-review { background:transparent; border:2px solid var(--primary); color:var(--primary); margin-right:8px; }
+    .btn-review:hover { background:var(--primary); color:#0A0E1A; }
+    .btn-restart { background:transparent; border:2px solid var(--border); color:var(--subtext); }
+    .btn-restart:hover { border-color:white; color:white; }
+    .modal {
+      position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(4px);
+      display:none; align-items:center; justify-content:center; z-index:100; padding:16px;
+    }
+    .modal.open { display:flex; }
+    .modal-box {
+      background:var(--card); border-radius:var(--radius); border:1px solid var(--border);
+      padding:20px 16px; max-width:700px; width:100%; max-height:85vh; overflow-y:auto;
+    }
+    .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .modal-close { background:none; border:1px solid var(--border); color:white; width:36px; height:36px; border-radius:50%; cursor:pointer; }
+    .review-item { background:#1a2035; border-left:5px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+    .review-item.correct-item { border-left-color:var(--correct); }
+    .review-item.wrong-item { border-left-color:var(--incorrect); }
+    .review-korean { font-weight:700; display:flex; align-items:center; gap:8px; }
+    .mini-play { cursor:pointer; background:#2e3850; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; }
+    .mini-play:hover { background:var(--primary); color:black; }
+    .review-meaning { color:var(--subtext); margin:4px 0; }
+    .review-detail { font-size:0.8rem; color:#7a8ba0; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🎓</div>
+      <div><h1>KIIP ការអប់រំ</h1><div class="desc">សាលា & ប្រព័ន្ធសិក្សា (៤៧ ពាក្យ)</div></div>
+    </div>
+    <div class="score-box">⭐ <span id="scoreDisplay">0</span>/<span id="totalQuestions">47</span></div>
+  </div>
+  <div class="progress-area">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressLabel">0/47</div>
+  </div>
+
+  <div class="card" id="quizCard">
+    <div class="question-index" id="questionIndex">សំណួរ 1</div>
+    <div class="korean-word" id="koreanWord">국립/공립</div>
+    <div class="audio-row"><button class="btn-audio" id="audioBtn"><span>🔈</span> <span id="audioLabel">ស្ដាប់សំឡេង</span></button></div>
+    <div class="feedback" id="feedbackMsg"></div>
+    <div class="options-grid" id="optionsContainer"></div>
+    <div class="hint-panel" id="hintPanel">
+      <span class="hint-korean" id="hintKoreanText">💡 <span id="hintKoContent"></span></span>
+      <div class="hint-khmer" id="hintKmContent"></div>
+    </div>
+    <div class="power-row">
+      <button class="power-btn" id="hintBtn"><span>💡</span> តម្រុយ</button>
+      <button class="power-btn" id="fiftyBtn"><span>✂️</span> ៥០/៥០</button>
+    </div>
+    <div class="next-wrap"><button class="btn-next" id="nextBtn">បន្ទាប់ ▶</button></div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-emoji" id="resultEmoji">🏆</div>
+    <h2>ចប់ហើយ!</h2>
+    <div class="result-score" id="resultScore">0/47</div>
+    <div id="resultPercent" style="color:var(--subtext);">0%</div>
+    <button class="btn-review" id="reviewBtn">📖 រំលឹកចម្លើយ</button>
+    <button class="btn-restart" id="restartBtn">🔄 លេងម្ដងទៀត</button>
+  </div>
+</div>
+
+<div class="modal" id="reviewModal">
+  <div class="modal-box">
+    <div class="modal-header"><h3 style="color:var(--primary);">📋 ពិនិត្យឡើងវិញ</h3><button class="modal-close" id="closeModal">✕</button></div>
+    <div id="reviewList"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const words = [
+      { ko:"국립/공립", km:"សាលារដ្ឋ/សាធារណៈ", exp:"국립(國立)=ជាតិ / 공립(公立)=សាធារណៈ", hintKo:"국립학교는 국가가 운영해요", hintKm:"សាលារដ្ឋដំណើរការដោយរដ្ឋ" },
+      { ko:"유창하다", km:"ស្ទាត់ជំនាញ", exp:"유창(流暢)=រលូន → និយាយស្ទាត់", hintKo:"한국어를 유창하게 하고 싶어요", hintKm:"ចង់និយាយកូរ៉េឲ្យស្ទាត់" },
+      { ko:"국가", km:"ប្រទេស, រដ្ឋ", exp:"국가(國家)=រដ្ឋ", hintKo:"국가에서 교육을 지원해요", hintKm:"រដ្ឋគាំទ្រការអប់រំ" },
+      { ko:"유아기", km:"វ័យកុមារតូច", exp:"유아(幼兒)=ក្មេងតូច + 기=ដំណាក់កាល", hintKo:"유아기에는 놀이가 중요해요", hintKm:"ការលេងសំខាន់ក្នុងវ័យកុមារ" },
+      { ko:"지방 공공 단체", km:"អង្គការសាធារណៈមូលដ្ឋាន", exp:"지방=មូលដ្ឋាន + 공공=សាធារណៈ + 단체=អង្គការ", hintKo:"지방 공공 단체가 도서관을 운영해요", hintKm:"អង្គការមូលដ្ឋានគ្រប់គ្រងបណ្ណាល័យ" },
+      { ko:"아동기", km:"វ័យកុមារ", exp:"아동(兒童)=កុមារ + 기=ដំណាក់កាល", hintKo:"아동기에는 독서 습관이 중요해요", hintKm:"ទម្លាប់អានសៀវភៅសំខាន់ក្នុងវ័យកុមារ" },
+      { ko:"운영하다", km:"ដំណើរការ, គ្រប់គ្រង", exp:"운영(運營)=គ្រប់គ្រង", hintKo:"학교를 운영하는 방식이 달라요", hintKm:"របៀបគ្រប់គ្រងសាលាខុសគ្នា" },
+      { ko:"습득력", km:"សមត្ថភាពរៀន", exp:"습득(習得)=រៀន + 력=កម្លាំង", hintKo:"어릴 때 습득력이 빨라요", hintKm:"ក្មេងមានសមត្ថភាពរៀនលឿន" },
+      { ko:"대안", km:"ជម្រើស", exp:"대안(代案)=ជម្រើស", hintKo:"사교육 대신 다른 대안을 찾아요", hintKm:"រកជម្រើសផ្សេងជំនួសការបង្រៀនបន្ថែម" },
+      { ko:"부작용", km:"ផលប៉ះពាល់", exp:"부(副)=បន្ទាប់ + 작용=ប្រតិកម្ម", hintKo:"과도한 교육은 부작용이 있어요", hintKm:"ការអប់រំហួសហេតុមានផលប៉ះពាល់" },
+      { ko:"자율적", km:"ស្វ័យភាព", exp:"자율(自律)=គ្រប់គ្រងខ្លួនឯង + 적=លក្ខណៈ", hintKo:"자율적인 학습 태도가 중요해요", hintKm:"អាកប្បកិរិយារៀនដោយស្វ័យភាពសំខាន់" },
+      { ko:"무분별하다", km:"ឥតសមាធិ, មិនរើសមុខ", exp:"무분별(無分別)=គ្មានការពិចារណា", hintKo:"무분별한 사교육이 문제예요", hintKm:"ការបង្រៀនបន្ថែមឥតសមាធិជាបញ្ហា" },
+      { ko:"공교육", km:"ការអប់រំសាធារណៈ", exp:"공(公)=សាធារណៈ + 교육=ការអប់រំ", hintKo:"공교육을 강화해야 해요", hintKm:"ត្រូវពង្រឹងការអប់រំសាធារណៈ" },
+      { ko:"검정고시", km:"ការប្រឡងសមមូល", exp:"검정(檢定)=ត្រួតពិនិត្យ + 고시=ការប្រឡង", hintKo:"검정고시로 고등학교 졸업 자격을 땄어요", hintKm:"ប្រឡងសមមូលយកសញ្ញាបត្រមធ្យមសិក្សា" },
+      { ko:"사교육", km:"ការអប់រំឯកជន", exp:"사(私)=ឯកជន + 교육=ការអប់រំ", hintKo:"사교육비가 너무 많이 들어요", hintKm:"ចំណាយលើការបង្រៀនបន្ថែមច្រើន" },
+      { ko:"대학 수학 능력 시험(수능)", km:"ប្រឡងចូលសាកលវិទ្យាល័យ", exp:"대학=សាកល + 수학=សិក្សា + 능력=សមត្ថភាព + 시험=ប្រឡង", hintKo:"수능이 인생을 결정하지는 않아요", hintKm:"ការប្រឡងចូលសាកលមិនកំណត់ជីវិតទេ" },
+      { ko:"보충하다", km:"បំពេញបន្ថែម", exp:"보충(補充)=បំពេញបន្ថែម", hintKo:"부족한 부분을 보충해요", hintKm:"បំពេញផ្នែកខ្វះខាត" },
+      { ko:"재수", km:"រៀនប្រឡងឡើងវិញ", exp:"재(再)=ម្ដងទៀត + 수=សិក្សា", hintKo:"재수를 결심했어요", hintKm:"សម្រេចចិត្តរៀនប្រឡងឡើងវិញ" },
+      { ko:"교육열", km:"ភាពក្លៀវក្លាលើការអប់រំ", exp:"교육=ការអប់រំ + 열(熱)=កម្ដៅ", hintKo:"한국은 교육열이 높아요", hintKm:"កូរ៉េមានភាពក្លៀវក្លាលើការអប់រំខ្ពស់" },
+      { ko:"방과 후 학습", km:"ការរៀនក្រោយម៉ោង", exp:"방과후=ក្រោយម៉ោង + 학습=ការរៀន", hintKo:"방과 후 학습으로 피아노를 배워요", hintKm:"រៀនព្យាណូក្រោយម៉ោង" },
+      { ko:"주입식 교육", km:"ការអប់រំបែបចាក់បញ្ចូល", exp:"주입(注入)=ចាក់ + 식=របៀប", hintKo:"주입식 교육은 창의력을 떨어뜨려요", hintKm:"ការអប់រំបែបចាក់បញ្ចូលធ្វើឲ្យគំនិតច្នៃប្រឌិតធ្លាក់" },
+      { ko:"체험 학습", km:"ការរៀនតាមបទពិសោធន៍", exp:"체험(體驗)=បទពិសោធ + 학습=រៀន", hintKo:"체험 학습으로 역사를 배웠어요", hintKm:"រៀនប្រវត្តិសាស្ត្រតាមបទពិសោធន៍" },
+      { ko:"암기하다", km:"ទន្ទេញ", exp:"암기(暗記)=ទន្ទេញ", hintKo:"단어를 암기하는 게 힘들어요", hintKm:"ទន្ទេញពាក្យពិបាក" },
+      { ko:"선행 학습", km:"ការរៀនមុន", exp:"선행(先行)=មុន + 학습=រៀន", hintKo:"선행 학습이 유행이에요", hintKm:"ការរៀនមុនកំពុងពេញនិយម" },
+      { ko:"창의 교육", km:"ការអប់រំបែបច្នៃប្រឌិត", exp:"창의(創意)=ច្នៃប្រឌិត + 교육=អប់រំ", hintKo:"창의 교육이 미래에 더 중요해요", hintKm:"ការអប់រំច្នៃប្រឌិតសំខាន់ជាងនាពេលអនាគត" },
+      { ko:"평생 학습", km:"ការសិក្សាពេញមួយជីវិត", exp:"평생(平生)=ពេញមួយជីវិត + 학습=សិក្សា", hintKo:"평생 학습이 필요한 시대예요", hintKm:"ជាសម័យដែលត្រូវការសិក្សាពេញមួយជីវិត" },
+      { ko:"인성 교육", km:"ការអប់រំចរិត", exp:"인성(人性)=ចរិត + 교육=អប់រំ", hintKo:"인성 교육이 지식보다 중요해요", hintKm:"ការអប់រំចរិតសំខាន់ជាងចំណេះ" },
+      { ko:"강화되다", km:"ពង្រឹង", exp:"강화(强化)=ពង្រឹង + 되다", hintKo:"규칙이 강화되었어요", hintKm:"ច្បាប់ត្រូវបានពង្រឹង" },
+      { ko:"구성되다", km:"ត្រូវបានផ្សំឡើង", exp:"구성(構成)=ផ្សំ + 되다", hintKo:"교육 과정이 어떻게 구성되어 있어요?", hintKm:"កម្មវិធីសិក្សាត្រូវបានផ្សំឡើងយ៉ាងដូចម្តេច?" },
+      { ko:"실망", km:"ការខកចិត្ត", exp:"실망(失望)=ខកចិត្ត", hintKo:"성적에 실망하지 마세요", hintKm:"កុំខកចិត្តនឹងពិន្ទុ" },
+      { ko:"무상", km:"ឥតគិតថ្លៃ", exp:"무상(無償)=ឥតគិត", hintKo:"무상 교육을 확대해야 해요", hintKm:"ត្រូវពង្រីកការអប់រំឥតគិតថ្លៃ" },
+      { ko:"의미", km:"អត្ថន័យ", exp:"의미(意味)=អត្ថន័យ", hintKo:"배움의 의미를 찾는 게 중요해요", hintKm:"ការស្វែងរកអត្ថន័យនៃការរៀនសំខាន់" },
+      { ko:"늙다", km:"ចាស់, ទៅជាចាស់", exp:"늙다 = ចាស់", hintKo:"배움에는 늙었다는 말이 없어요", hintKm:"ការរៀនគ្មានពាក្យថាចាស់" },
+      { ko:"수시", km:"ជ្រើសរើសតាមពេល", exp:"수시(隨時)=តាមឱកាស", hintKo:"수시 모집으로 대학에 갔어요", hintKm:"បានចូលសាកលតាមរយៈការជ្រើសរើសមុនកាលកំណត់" },
+      { ko:"경쟁", km:"ការប្រកួតប្រជែង", exp:"경쟁(競爭)=ប្រកួត", hintKo:"경쟁이 너무 심해요", hintKm:"ការប្រកួតប្រជែងខ្លាំងពេក" },
+      { ko:"정시", km:"ជ្រើសរើសតាមកាលកំណត់", exp:"정시(定時)=កំណត់ពេល", hintKo:"정시 모집은 12월에 있어요", hintKm:"ការជ្រើសរើសតាមកាលកំណត់នៅខែធ្នូ" },
+      { ko:"치열하다", km:"ស្វិតស្វាញ, ខ្លាំង", exp:"치열(熾烈)=ក្ដៅខ្លាំង", hintKo:"입시 경쟁이 치열해요", hintKm:"ការប្រកួតប្រឡងចូលខ្លាំង" },
+      { ko:"모집", km:"ការជ្រើសរើស", exp:"모집(募集)=ជ្រើសរើស", hintKo:"신입생 모집이 시작됐어요", hintKm:"ការជ្រើសរើសនិស្សិតថ្មីចាប់ផ្ដើម" },
+      { ko:"학력", km:"កម្រិតសិក្សា", exp:"학력(學歷)=ប្រវត្តិសិក្សា", hintKo:"학력보다 실력이 중요해요", hintKm:"សមត្ថភាពសំខាន់ជាងកម្រិតសិក្សា" },
+      { ko:"전형", km:"ប្រភេទជ្រើសរើស", exp:"전형(銓衡)=ជ្រើស", hintKo:"전형 방법이 다양해요", hintKm:"វិធីជ្រើសរើសមានច្រើន" },
+      { ko:"중시하다", km:"ឲ្យតម្លៃ, ចាត់ទុក", exp:"중시(重視)=ឲ្យសារៈសំខាន់", hintKo:"인성을 중시하는 학교가 좋아요", hintKm:"សាលាដែលឲ្យតម្លៃលើចរិតគឺល្អ" },
+      { ko:"조건", km:"លក្ខខណ្ឌ", exp:"조건(條件)=លក្ខខណ្ឌ", hintKo:"장학금 조건이 까다로워요", hintKm:"លក្ខខណ្ឌអាហារូបករណ៍ពិបាក" },
+      { ko:"세계화", km:"សកលភាវូបនីយកម្ម", exp:"세계(世界)=ពិភពលោក + 화=ភាវូបនីយ", hintKo:"교육의 세계화가 진행 중이에요", hintKm:"សកលភាវូបនីយកម្មការអប់រំកំពុងដំណើរការ" },
+      { ko:"진학률", km:"អត្រាចូលរៀន", exp:"진학(進學)=ចូលរៀន + 률=អត្រា", hintKo:"진학률이 매년 올라가요", hintKm:"អត្រាចូលរៀនកើនរៀងរាល់ឆ្នាំ" }
+    ];
+
+    const totalQ = words.length;
+    document.getElementById('totalQuestions').textContent = totalQ;
+
+    const quizCard = document.getElementById('quizCard');
+    const resultCard = document.getElementById('resultCard');
+    const koreanWordEl = document.getElementById('koreanWord');
+    const questionIndexEl = document.getElementById('questionIndex');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackMsg = document.getElementById('feedbackMsg');
+    const nextBtn = document.getElementById('nextBtn');
+    const audioBtn = document.getElementById('audioBtn');
+    const audioLabel = document.getElementById('audioLabel');
+    const hintBtn = document.getElementById('hintBtn');
+    const fiftyBtn = document.getElementById('fiftyBtn');
+    const hintPanel = document.getElementById('hintPanel');
+    const hintKoContent = document.getElementById('hintKoContent');
+    const hintKmContent = document.getElementById('hintKmContent');
+    const hintKoreanText = document.getElementById('hintKoreanText');
+    const progressFill = document.getElementById('progressFill');
+    const progressLabel = document.getElementById('progressLabel');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const resultScore = document.getElementById('resultScore');
+    const resultPercent = document.getElementById('resultPercent');
+    const resultEmoji = document.getElementById('resultEmoji');
+    const reviewBtn = document.getElementById('reviewBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const reviewModal = document.getElementById('reviewModal');
+    const closeModal = document.getElementById('closeModal');
+    const reviewList = document.getElementById('reviewList');
+
+    let currentIndex = 0, score = 0, answered = false, hintUsed = false, fiftyUsed = false, userLog = [];
+    let activeAudio = null, useGoogleTts = true;
+
+    function stopAudio() {
+      if (activeAudio) { activeAudio.pause(); activeAudio.currentTime = 0; activeAudio = null; }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      audioBtn.classList.remove('playing'); audioLabel.textContent = 'ស្ដាប់សំឡេង';
+    }
+    function playGoogleTTS(text) {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(text)}`;
+      const a = new Audio(url); activeAudio = a;
+      a.onplay = () => { audioBtn.classList.add('playing'); audioLabel.textContent = 'កំពុងអាន...'; };
+      a.onended = () => stopAudio();
+      a.onerror = () => { useGoogleTts = false; stopAudio(); playWebSpeech(text); };
+      a.play().catch(() => { useGoogleTts = false; stopAudio(); playWebSpeech(text); });
+    }
+    function playWebSpeech(text) {
+      if (!window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.9;
+      const voices = speechSynthesis.getVoices();
+      const ko = voices.find(v => v.lang.startsWith('ko'));
+      if (ko) u.voice = ko;
+      u.onstart = () => { audioBtn.classList.add('playing'); audioLabel.textContent = 'កំពុងអាន...'; };
+      u.onend = () => stopAudio(); u.onerror = () => stopAudio();
+      speechSynthesis.speak(u); activeAudio = null;
+    }
+    function speakKorean(text) { stopAudio(); if (useGoogleTts) playGoogleTTS(text); else playWebSpeech(text); }
+    audioBtn.addEventListener('click', () => { if (audioBtn.classList.contains('playing')) stopAudio(); else speakKorean(words[currentIndex].ko); });
+
+    function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+    function getWrongOptions(correctKm, count) { return shuffle(words.map(w=>w.km).filter(k=>k!==correctKm)).slice(0,count); }
+
+    function renderQuestion() {
+      const w = words[currentIndex];
+      answered = false; hintUsed = false; fiftyUsed = false; stopAudio();
+      koreanWordEl.textContent = w.ko;
+      questionIndexEl.textContent = `សំណួរ ${currentIndex+1}`;
+      feedbackMsg.textContent = ''; feedbackMsg.className = 'feedback';
+      nextBtn.classList.remove('show'); hintPanel.classList.remove('show');
+      hintBtn.classList.remove('used'); fiftyBtn.classList.remove('used');
+      audioBtn.classList.remove('playing'); audioLabel.textContent = 'ស្ដាប់សំឡេង';
+      const correct = w.km;
+      const opts = shuffle([correct, ...getWrongOptions(correct, 3)]);
+      optionsContainer.innerHTML = '';
+      opts.forEach(optText => {
+        const btn = document.createElement('button'); btn.className = 'option-btn'; btn.textContent = optText;
+        btn.addEventListener('click', () => handleAnswer(btn, optText));
+        optionsContainer.appendChild(btn);
+      });
+      updateProgress();
+    }
+    function updateProgress() {
+      const pct = Math.round((currentIndex / totalQ) * 100);
+      progressFill.style.width = pct + '%'; progressLabel.textContent = `${currentIndex}/${totalQ}`;
+      scoreDisplay.textContent = score;
+    }
+    function handleAnswer(btn, selected) {
+      if (answered || btn.classList.contains('eliminated')) return;
+      answered = true; const w = words[currentIndex]; const isCorrect = (selected === w.km);
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+      if (isCorrect) { btn.classList.add('correct'); feedbackMsg.textContent = '✅ ត្រឹមត្រូវ!'; feedbackMsg.className = 'feedback correct-fb'; score++; }
+      else { btn.classList.add('incorrect'); document.querySelectorAll('.option-btn').forEach(b => { if (b.textContent === w.km) b.classList.add('correct'); }); feedbackMsg.textContent = '❌ ខុស!'; feedbackMsg.className = 'feedback incorrect-fb'; }
+      userLog.push({ ko:w.ko, km:w.km, exp:w.exp, correct:isCorrect });
+      updateProgress(); nextBtn.classList.add('show'); hintBtn.classList.add('used'); fiftyBtn.classList.add('used');
+    }
+    nextBtn.addEventListener('click', () => { currentIndex++; if (currentIndex >= totalQ) showResult(); else { renderQuestion(); quizCard.scrollIntoView({behavior:'smooth',block:'start'}); } });
+    hintBtn.addEventListener('click', () => { if (answered || hintUsed) return; hintUsed = true; hintBtn.classList.add('used'); const w=words[currentIndex]; hintKoContent.textContent=w.hintKo; hintKmContent.textContent='🗣 '+w.hintKm; hintPanel.classList.add('show'); speakKorean(w.hintKo); });
+    hintKoreanText.addEventListener('click', () => { if (hintUsed) speakKorean(words[currentIndex].hintKo); });
+    fiftyBtn.addEventListener('click', () => { if (answered || fiftyUsed) return; fiftyUsed = true; fiftyBtn.classList.add('used'); const correct=words[currentIndex].km; const allOpts=Array.from(document.querySelectorAll('.option-btn')); shuffle(allOpts.filter(b=>b.textContent!==correct)).slice(0,2).forEach(b=>b.classList.add('eliminated')); });
+    function showResult() { quizCard.style.display='none'; resultCard.classList.add('show'); resultScore.textContent=`${score} / ${totalQ}`; const pct=Math.round((score/totalQ)*100); resultPercent.textContent=pct+'%'; resultEmoji.textContent = pct>=90?'🏆':(pct>=70?'😊':'📚'); progressFill.style.width='100%'; progressLabel.textContent=`${totalQ}/${totalQ}`; scoreDisplay.textContent=score; }
+    function buildReview() { reviewList.innerHTML=''; userLog.forEach((e,i)=>{ const d=document.createElement('div'); d.className=`review-item ${e.correct?'correct-item':'wrong-item'}`; d.innerHTML=`<div class="review-korean"><span>${i+1}. ${e.ko}</span><span class="mini-play" data-ko="${e.ko}">🔈</span></div><div class="review-meaning">✅ <strong>${e.km}</strong></div><div class="review-detail">📝 ${e.exp}</div><div style="color:${e.correct?'var(--correct)':'var(--incorrect)'}; font-weight:600;">${e.correct?'✔ ត្រូវ':'✘ ខុស'}</div>`; reviewList.appendChild(d); }); document.querySelectorAll('.mini-play').forEach(b=>b.addEventListener('click',(ev)=>{ev.stopPropagation();speakKorean(b.dataset.ko);})); reviewModal.classList.add('open'); }
+    reviewBtn.addEventListener('click', buildReview);
+    closeModal.addEventListener('click', ()=>{ reviewModal.classList.remove('open'); stopAudio(); });
+    reviewModal.addEventListener('click', (e)=>{ if(e.target===reviewModal){ reviewModal.classList.remove('open'); stopAudio(); } });
+    restartBtn.addEventListener('click', ()=>{ currentIndex=0; score=0; answered=false; userLog=[]; resultCard.classList.remove('show'); quizCard.style.display=''; progressFill.style.width='0%'; progressLabel.textContent='0/'+totalQ; scoreDisplay.textContent='0'; stopAudio(); renderQuestion(); });
+    document.addEventListener('keydown', (e)=>{
+      if(reviewModal.classList.contains('open')){ if(e.key==='Escape'){ reviewModal.classList.remove('open'); stopAudio(); } return; }
+      if(e.key==='Enter' && answered) nextBtn.click();
+      if(!answered){ if(e.key>='1'&&e.key<='4'){ const btns=document.querySelectorAll('.option-btn:not(.eliminated)'); if(btns[parseInt(e.key)-1]) btns[parseInt(e.key)-1].click(); } if(e.key==='h'||e.key==='H') hintBtn.click(); if(e.key==='f'||e.key==='F') fiftyBtn.click(); if(e.key===' '){ e.preventDefault(); audioBtn.click(); } }
+    });
+    renderQuestion();
+  })();
+</script>
+</body>
+</html>
